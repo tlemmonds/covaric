@@ -1,0 +1,20 @@
+{
+  "name": "ecommerce-checkout",
+  "parameters": [
+    { "name": "OS", "values": ["Windows", "macOS", "Linux"] },
+    { "name": "Browser", "values": ["Chrome", "Firefox", "Safari"] },
+    { "name": "Payment", "values": ["Card", "PayPal", "Crypto"] },
+    { "name": "Shipping", "values": ["Standard", "Express"] }
+  ],
+  "constraints": [
+    {
+      "type": "ifthen",
+      "if": [{ "param": "OS", "op": "=", "value": "Windows" }],
+      "then": [{ "param": "Browser", "op": "<>", "value": "Safari" }]
+    },
+    {
+      "type": "forbidden",
+      "mapping": { "Payment": "Crypto", "OS": "macOS" }
+    }
+  ]
+}

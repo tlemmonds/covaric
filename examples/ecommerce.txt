@@ -1,0 +1,11 @@
+# Covaric model — e-commerce checkout (PICT-inspired text format)
+# A "Name: v1, v2, ..." line declares a parameter.
+
+OS:       Windows, macOS, Linux
+Browser:  Chrome, Firefox, Safari
+Payment:  Card, PayPal, Crypto
+Shipping: Standard, Express
+
+# Constraints
+IF [OS] = "Windows" THEN [Browser] <> "Safari";   # Safari ships only on Apple/Linux builds
+[Payment] = "Crypto", [OS] = "macOS";             # forbidden: crypto unsupported on macOS build
