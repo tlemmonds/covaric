@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "covaric"
+version = "0.1.0"
+description = "Covaric — a combinatorial (pairwise / N-way) test case design tool built on public CS literature (IPOG, NIST ACTS, PICT)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Covaric contributors" }]
+keywords = ["combinatorial testing", "pairwise", "t-way", "covering array", "IPOG", "ACTS"]
+
+# Intentionally dependency-free: the engine, model, constraints, coverage and
+# exporters are implemented from first principles against the public sources
+# documented in the README PROVENANCE section. Only the standard library is used.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+covaric = "covaric.cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["covaric*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
