@@ -5,7 +5,7 @@ services:
   - type: web
     name: covaric-api
     runtime: python
-    plan: free
+    plan: starter
     # Install the package plus its API extra (FastAPI + uvicorn).
     buildCommand: "pip install --upgrade pip && pip install -e .[api]"
     # $PORT is provided by Render; bind 0.0.0.0 so the service is reachable.
