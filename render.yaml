@@ -1,0 +1,18 @@
+# Render Blueprint for the Covaric HTTP API.
+# Deploy: push to GitHub, then in Render -> New -> Blueprint, point at this repo.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: covaric-api
+    runtime: python
+    plan: free
+    # Install the package plus its API extra (FastAPI + uvicorn).
+    buildCommand: "pip install --upgrade pip && pip install -e .[api]"
+    # $PORT is provided by Render; bind 0.0.0.0 so the service is reachable.
+    startCommand: "uvicorn covaric.api.app:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Pin a Render-supported Python; the code targets 3.9+.
+      - key: PYTHON_VERSION
+        value: "3.12.6"

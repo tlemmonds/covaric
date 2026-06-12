@@ -18,7 +18,9 @@ keywords = ["combinatorial testing", "pairwise", "t-way", "covering array", "IPO
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0"]
+# The core library is dependency-free; the HTTP API adds FastAPI + an ASGI server.
+api = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]
+dev = ["pytest>=7.0", "httpx>=0.27", "fastapi>=0.110", "uvicorn[standard]>=0.29"]
 
 [project.scripts]
 covaric = "covaric.cli.main:main"

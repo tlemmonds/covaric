@@ -1,0 +1,4 @@
+# Runtime requirements for the Covaric HTTP API (used by the Render web service).
+# The core covaric package itself is dependency-free; these power the API layer.
+fastapi>=0.110
+uvicorn[standard]>=0.29
