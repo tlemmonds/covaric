@@ -1,0 +1,49 @@
+// Thin client for the Covaric API. Same-origin by default (the bundle is served
+// by FastAPI); override with VITE_API_URL for dev against a remote service.
+const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
+async function post(path, body) {
+  let resp;
+  try {
+    resp = await fetch(BASE + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    throw new Error("Network error: could not reach the API.");
+  }
+  let data = null;
+  try {
+    data = await resp.json();
+  } catch (e) {
+    /* non-JSON error body */
+  }
+  if (!resp.ok) {
+    const detail = data && data.detail ? formatDetail(data.detail) : `HTTP ${resp.status}`;
+    throw new Error(detail);
+  }
+  return data;
+}
+
+function formatDetail(detail) {
+  if (typeof detail === "string") return detail;
+  // FastAPI validation errors come back as an array of {loc, msg, ...}.
+  if (Array.isArray(detail)) {
+    return detail.map((d) => d.msg || JSON.stringify(d)).join("; ");
+  }
+  return JSON.stringify(detail);
+}
+
+// modelText -> the PICT-style text from the editor.
+export function generate(modelText, strength) {
+  return post("/generate", { model_text: modelText, strength });
+}
+
+export function coverage(modelText, strength) {
+  return post("/coverage", { model_text: modelText, strength, include_matrix: true });
+}
+
+export function exportArtifact(modelText, strength, format) {
+  return post("/export", { model_text: modelText, strength, format });
+}

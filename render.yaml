@@ -1,18 +1,15 @@
-# Render Blueprint for the Covaric HTTP API.
-# Deploy: push to GitHub, then in Render -> New -> Blueprint, point at this repo.
-# Docs: https://render.com/docs/blueprint-spec
+# Render Blueprint — deploys Covaric as a SINGLE Docker web service that serves
+# both the React (Vite) UI and the FastAPI API from one origin (no CORS needed).
+# Mirrors the ReserveFlow deployment pattern.
+#
+# To deploy: push to GitHub, then in Render -> New + -> Blueprint and pick this
+# repo. Render reads this file and builds ./Dockerfile.
 services:
   - type: web
     name: covaric-api
-    runtime: python
+    runtime: docker
+    dockerfilePath: ./Dockerfile   # multi-stage: UI build + API image
+    dockerContext: .
     plan: starter
-    # Install the package plus its API extra (FastAPI + uvicorn).
-    buildCommand: "pip install --upgrade pip && pip install -e .[api]"
-    # $PORT is provided by Render; bind 0.0.0.0 so the service is reachable.
-    startCommand: "uvicorn covaric.api.app:app --host 0.0.0.0 --port $PORT"
     healthCheckPath: /health
     autoDeploy: true
-    envVars:
-      # Pin a Render-supported Python; the code targets 3.9+.
-      - key: PYTHON_VERSION
-        value: "3.12.6"

@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+node_modules/
+ui/node_modules/
+ui/dist/
+.git/
+.github/
+tests/
+examples/
