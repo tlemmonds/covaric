@@ -30,11 +30,11 @@ def test_health_and_info():
     assert client.get("/health").json()["status"] == "ok"
     body = client.get("/api").json()
     assert body["name"] == "covaric"
-    assert "/generate" in body["endpoints"]
+    assert "/api/generate" in body["endpoints"]
 
 
 def test_generate_from_text_honors_constraints():
-    r = client.post("/generate", json={"model_text": TEXT_MODEL, "strength": 2})
+    r = client.post("/api/generate", json={"model_text": TEXT_MODEL, "strength": 2})
     assert r.status_code == 200
     data = r.json()
     assert data["parameter_names"] == ["OS", "Browser", "Payment"]
@@ -44,13 +44,13 @@ def test_generate_from_text_honors_constraints():
 
 
 def test_generate_from_structured_model():
-    r = client.post("/generate", json={"model": JSON_MODEL, "strength": 2})
+    r = client.post("/api/generate", json={"model": JSON_MODEL, "strength": 2})
     assert r.status_code == 200
     assert r.json()["count"] >= 9
 
 
 def test_coverage_reports_full_and_matrix():
-    r = client.post("/coverage", json={"model": JSON_MODEL, "strength": 2})
+    r = client.post("/api/coverage", json={"model": JSON_MODEL, "strength": 2})
     assert r.status_code == 200
     data = r.json()
     assert data["percent"] == 100.0
@@ -69,24 +69,24 @@ def test_coverage_reports_full_and_matrix():
 def test_export_pytest_is_python():
     import ast
 
-    r = client.post("/export", json={"model": JSON_MODEL, "strength": 2, "format": "pytest"})
+    r = client.post("/api/export", json={"model": JSON_MODEL, "strength": 2, "format": "pytest"})
     assert r.status_code == 200
     ast.parse(r.json()["artifact"])
 
 
 def test_requires_exactly_one_model_form():
-    assert client.post("/generate", json={"strength": 2}).status_code == 422
+    assert client.post("/api/generate", json={"strength": 2}).status_code == 422
     both = {"model": JSON_MODEL, "model_text": TEXT_MODEL}
-    assert client.post("/generate", json=both).status_code == 422
+    assert client.post("/api/generate", json=both).status_code == 422
 
 
 def test_strength_bounds_and_too_many_params_rejected():
-    assert client.post("/generate", json={"model": JSON_MODEL, "strength": 0}).status_code == 422
+    assert client.post("/api/generate", json={"model": JSON_MODEL, "strength": 0}).status_code == 422
     # strength greater than parameter count -> 400
-    r = client.post("/generate", json={"model": JSON_MODEL, "strength": 5})
+    r = client.post("/api/generate", json={"model": JSON_MODEL, "strength": 5})
     assert r.status_code == 400
 
 
 def test_invalid_model_returns_400():
     bad = {"parameters": [{"name": "A", "values": []}]}
-    assert client.post("/generate", json={"model": bad}).status_code == 400
+    assert client.post("/api/generate", json={"model": bad}).status_code == 400

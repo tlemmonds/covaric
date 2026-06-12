@@ -36,14 +36,15 @@ function formatDetail(detail) {
 }
 
 // modelText -> the PICT-style text from the editor.
+// Data endpoints are namespaced under /api (the UI owns "/").
 export function generate(modelText, strength) {
-  return post("/generate", { model_text: modelText, strength });
+  return post("/api/generate", { model_text: modelText, strength });
 }
 
 export function coverage(modelText, strength) {
-  return post("/coverage", { model_text: modelText, strength, include_matrix: true });
+  return post("/api/coverage", { model_text: modelText, strength, include_matrix: true });
 }
 
 export function exportArtifact(modelText, strength, format) {
-  return post("/export", { model_text: modelText, strength, format });
+  return post("/api/export", { model_text: modelText, strength, format });
 }

@@ -6,7 +6,7 @@
 # repo. Render reads this file and builds ./Dockerfile.
 services:
   - type: web
-    name: covaric-api
+    name: covaric
     runtime: docker
     dockerfilePath: ./Dockerfile   # multi-stage: UI build + API image
     dockerContext: .

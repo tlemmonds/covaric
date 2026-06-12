@@ -17,7 +17,7 @@ from __future__ import annotations
 import os
 from typing import Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -165,16 +165,10 @@ def _build_sut(payload: ModelInput) -> SystemUnderTest:
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
-@app.get("/api", tags=["meta"])
-def api_info() -> dict:
-    # Service metadata. Lives at /api because "/" is owned by the bundled UI
-    # (mounted at the end of this module when COVARIC_STATIC_DIR is set).
-    return {
-        "name": "covaric",
-        "version": __version__,
-        "description": "Combinatorial (pairwise / N-way) test design via IPOG.",
-        "endpoints": ["/generate", "/coverage", "/export", "/health", "/docs"],
-    }
+# All data endpoints live under the /api prefix so the UI can own "/". The only
+# exception is the bare /health liveness probe, kept at the root because that is
+# the platform (Render) health-check path; /api/health mirrors it for symmetry.
+api = APIRouter(prefix="/api", tags=["covaric"])
 
 
 @app.get("/health", tags=["meta"])
@@ -182,7 +176,28 @@ def health() -> dict:
     return {"status": "ok", "version": __version__}
 
 
-@app.post("/generate", response_model=GenerateResponse, tags=["covaric"])
+@api.get("", tags=["meta"])
+def api_info() -> dict:
+    return {
+        "name": "covaric",
+        "version": __version__,
+        "description": "Combinatorial (pairwise / N-way) test design via IPOG.",
+        "endpoints": [
+            "/api/generate",
+            "/api/coverage",
+            "/api/export",
+            "/api/health",
+            "/docs",
+        ],
+    }
+
+
+@api.get("/health", tags=["meta"])
+def api_health() -> dict:
+    return {"status": "ok", "version": __version__}
+
+
+@api.post("/generate", response_model=GenerateResponse)
 def generate_endpoint(req: ModelInput) -> GenerateResponse:
     """Generate a t-way covering array honoring the model's constraints."""
     sut = _build_sut(req)
@@ -195,7 +210,7 @@ def generate_endpoint(req: ModelInput) -> GenerateResponse:
     )
 
 
-@app.post("/coverage", response_model=CoverageResponse, tags=["covaric"])
+@api.post("/coverage", response_model=CoverageResponse)
 def coverage_endpoint(req: CoverageRequest) -> CoverageResponse:
     """Measure t-way coverage of a generated (or supplied) test set."""
     sut = _build_sut(req)
@@ -222,7 +237,7 @@ def coverage_endpoint(req: CoverageRequest) -> CoverageResponse:
     )
 
 
-@app.post("/export", response_model=ExportResponse, tags=["covaric"])
+@api.post("/export", response_model=ExportResponse)
 def export_endpoint(req: ExportRequest) -> ExportResponse:
     """Export the covering array as a Gherkin feature or pytest scaffold."""
     sut = _build_sut(req)
@@ -239,6 +254,9 @@ def export_endpoint(req: ExportRequest) -> ExportResponse:
             status_code=422, detail="format must be one of: gherkin, outline, pytest"
         )
     return ExportResponse(format=fmt, strength=ts.strength, artifact=artifact)
+
+
+app.include_router(api)
 
 
 # ---------------------------------------------------------------------------
