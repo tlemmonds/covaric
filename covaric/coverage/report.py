@@ -88,6 +88,47 @@ def render_pair_matrix(
     return "\n\n".join(blocks) + "\n\n" + legend
 
 
+def pair_matrix_data(sut: SystemUnderTest, tests: Iterable[Assignment]) -> list:
+    """Structured (JSON-friendly) pairwise interaction matrix.
+
+    Returns one grid per parameter pair::
+
+        {"param_a", "param_b", "values_a", "values_b",
+         "cells": [[state, ...], ...]}   # state: covered | uncovered | excluded
+
+    The front-end renders these directly as colored grids; this keeps the visual
+    matrix logic on the server (single source of truth) and the client trivial.
+    """
+    test_list = list(tests)
+    names = sut.parameter_names
+    covered_set = set(covered_interactions(sut, test_list, 2))
+    grids = []
+    for a, b in combinations(range(len(names)), 2):
+        pa, pb = sut.parameters[a], sut.parameters[b]
+        cells = []
+        for va in pa.values:
+            row = []
+            for vb in pb.values:
+                assignment = {names[a]: va, names[b]: vb}
+                if not sut.is_consistent(assignment):
+                    row.append("excluded")
+                elif ((a, b), (va, vb)) in covered_set:
+                    row.append("covered")
+                else:
+                    row.append("uncovered")
+            cells.append(row)
+        grids.append(
+            {
+                "param_a": names[a],
+                "param_b": names[b],
+                "values_a": list(pa.values),
+                "values_b": list(pb.values),
+                "cells": cells,
+            }
+        )
+    return grids
+
+
 def full_report(
     sut: SystemUnderTest,
     tests: Iterable[Assignment],

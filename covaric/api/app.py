@@ -14,13 +14,15 @@ Interactive docs are served at ``/docs`` (Swagger) and ``/redoc``.
 
 from __future__ import annotations
 
+import os
 from typing import Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import __version__
-from ..coverage import measure, render_pair_matrix
+from ..coverage import measure, pair_matrix_data, render_pair_matrix
 from ..engine import generate
 from ..export import to_gherkin, to_gherkin_outline, to_pytest
 from ..model import from_dict, from_text
@@ -41,6 +43,19 @@ app = FastAPI(
         "Submit a parameter model and get back a t-way covering array, "
         "coverage measurement, or test artifacts."
     ),
+)
+
+# CORS: the API is browser-callable from the front-end. Origins are configurable
+# via the CORS_ALLOW_ORIGINS env var (comma-separated); default "*" suits a
+# public, unauthenticated demo. Tighten this to the deployed UI origin(s) to lock
+# the API to your own front-end.
+_origins = os.environ.get("CORS_ALLOW_ORIGINS", "*")
+_allow_origins = [o.strip() for o in _origins.split(",") if o.strip()] or ["*"]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allow_origins,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
 )
 
 
@@ -84,6 +99,14 @@ class CoverageRequest(ModelInput):
     include_matrix: bool = Field(default=True, description="Include the pairwise text matrix (t=2 only).")
 
 
+class PairGrid(_Base):
+    param_a: str
+    param_b: str
+    values_a: List[str]
+    values_b: List[str]
+    cells: List[List[str]]  # state per cell: covered | uncovered | excluded
+
+
 class CoverageResponse(_Base):
     strength: int
     total: int
@@ -92,6 +115,7 @@ class CoverageResponse(_Base):
     num_tests: int
     missing: List[str]
     matrix: Optional[str] = None
+    matrix_data: Optional[List[PairGrid]] = None
     tests: List[Dict[str, str]]
 
 
@@ -141,8 +165,10 @@ def _build_sut(payload: ModelInput) -> SystemUnderTest:
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
-@app.get("/", tags=["meta"])
-def root() -> dict:
+@app.get("/api", tags=["meta"])
+def api_info() -> dict:
+    # Service metadata. Lives at /api because "/" is owned by the bundled UI
+    # (mounted at the end of this module when COVARIC_STATIC_DIR is set).
     return {
         "name": "covaric",
         "version": __version__,
@@ -179,8 +205,10 @@ def coverage_endpoint(req: CoverageRequest) -> CoverageResponse:
         tests = [dict(t) for t in generate(sut, req.strength)]
     report = measure(sut, tests, req.strength)
     matrix = None
+    matrix_data = None
     if req.include_matrix and req.strength == 2:
         matrix = render_pair_matrix(sut, tests, color=False)
+        matrix_data = pair_matrix_data(sut, tests)
     return CoverageResponse(
         strength=report.strength,
         total=report.total,
@@ -189,6 +217,7 @@ def coverage_endpoint(req: CoverageRequest) -> CoverageResponse:
         num_tests=report.num_tests,
         missing=report.missing_human(),
         matrix=matrix,
+        matrix_data=matrix_data,
         tests=tests,
     )
 
@@ -210,3 +239,18 @@ def export_endpoint(req: ExportRequest) -> ExportResponse:
             status_code=422, detail="format must be one of: gherkin, outline, pytest"
         )
     return ExportResponse(format=fmt, strength=ts.strength, artifact=artifact)
+
+
+# ---------------------------------------------------------------------------
+# Bundled front-end (single-service deploy, mirrors the ReserveFlow pattern)
+# ---------------------------------------------------------------------------
+# When COVARIC_STATIC_DIR points at a built UI (the Docker UI stage writes the
+# Vite bundle there), serve it from the same origin as the API. Mounted LAST so
+# every API route and /docs take precedence; the catch-all then serves
+# index.html + assets. In plain `uvicorn` dev without the env var, the API runs
+# UI-less and this mount is simply skipped.
+_static_dir = os.environ.get("COVARIC_STATIC_DIR", "")
+if _static_dir and os.path.isdir(_static_dir):  # pragma: no cover - deploy only
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/", StaticFiles(directory=_static_dir, html=True), name="ui")

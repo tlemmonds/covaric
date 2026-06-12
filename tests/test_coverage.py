@@ -1,5 +1,10 @@
 from covaric.constraints import ForbiddenCombination
-from covaric.coverage import all_interactions, measure, render_pair_matrix
+from covaric.coverage import (
+    all_interactions,
+    measure,
+    pair_matrix_data,
+    render_pair_matrix,
+)
 from covaric.engine import generate
 from covaric.model import Parameter, SystemUnderTest
 
@@ -54,3 +59,18 @@ def test_matrix_marks_covered_uncovered_and_excluded():
     assert "-" in matrix  # valid-but-uncovered cell
     assert "." in matrix  # constraint-excluded cell
     assert "Legend:" in matrix
+
+
+def test_structured_pair_matrix_states():
+    sut = small_sut()
+    sut.add_constraint(ForbiddenCombination({"A": "a1", "B": "b1"}))
+    one_test = [{"A": "a2", "B": "b2", "C": "c1"}]
+    grids = pair_matrix_data(sut, one_test)
+    assert len(grids) == 3  # C(3,2)
+    ab = next(g for g in grids if g["param_a"] == "A" and g["param_b"] == "B")
+    # A=a1,B=b1 is excluded; A=a2,B=b2 is covered; the rest valid-but-uncovered.
+    i_a1, i_b1 = ab["values_a"].index("a1"), ab["values_b"].index("b1")
+    i_a2, i_b2 = ab["values_a"].index("a2"), ab["values_b"].index("b2")
+    assert ab["cells"][i_a1][i_b1] == "excluded"
+    assert ab["cells"][i_a2][i_b2] == "covered"
+    assert ab["cells"][i_a1][i_b2] == "uncovered"

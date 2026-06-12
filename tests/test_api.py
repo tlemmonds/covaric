@@ -26,9 +26,9 @@ JSON_MODEL = {
 }
 
 
-def test_health_and_root():
+def test_health_and_info():
     assert client.get("/health").json()["status"] == "ok"
-    body = client.get("/").json()
+    body = client.get("/api").json()
     assert body["name"] == "covaric"
     assert "/generate" in body["endpoints"]
 
@@ -56,6 +56,14 @@ def test_coverage_reports_full_and_matrix():
     assert data["percent"] == 100.0
     assert data["missing"] == []
     assert "Legend:" in data["matrix"]
+    # Structured matrix for the front-end grid: one grid per parameter pair.
+    grids = data["matrix_data"]
+    assert len(grids) == 6  # C(4,2)
+    g = grids[0]
+    assert {"param_a", "param_b", "values_a", "values_b", "cells"} <= set(g)
+    states = {c for row in g["cells"] for c in row}
+    assert states <= {"covered", "uncovered", "excluded"}
+    assert "covered" in states  # full suite -> every valid cell covered
 
 
 def test_export_pytest_is_python():

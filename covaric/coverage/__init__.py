@@ -11,7 +11,7 @@ from .measure import (
     covered_interactions,
     measure,
 )
-from .report import full_report, render_pair_matrix, render_summary
+from .report import full_report, pair_matrix_data, render_pair_matrix, render_summary
 
 __all__ = [
     "CoverageReport",
@@ -20,5 +20,6 @@ __all__ = [
     "measure",
     "render_summary",
     "render_pair_matrix",
+    "pair_matrix_data",
     "full_report",
 ]
