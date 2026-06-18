@@ -38,7 +38,8 @@ both small and high-yield.
   test set covers and emits a green / red interaction matrix report.
 - **Export** — Gherkin (`Given`/`When`/`Then`) feature files and a skeletal
   `pytest` scaffold.
-- **CLI** — `covaric generate | coverage | export`.
+- **CLI** — `covaric generate | coverage | export`, plus `projects | models`
+  to work against models saved in a remote Covaric server.
 
 ## Quick start
 
@@ -47,6 +48,23 @@ pip install -e .
 covaric generate --model examples/ecommerce.txt --strength 2
 covaric coverage --model examples/ecommerce.txt --strength 2
 covaric export --model examples/ecommerce.txt --strength 2 --format gherkin
+```
+
+### Working with saved (remote) models
+
+The same commands can source a model saved through the web app instead of a
+local file. Point `--server` at your deployment (or set `COVARIC_API`; it
+defaults to the hosted instance), browse with `projects` / `models`, then
+reference a model by `Project/Model` name. The model's saved strength, must-run
+seeds, and workflow are inherited automatically (override with `--strength` /
+`--seed`):
+
+```bash
+covaric projects
+covaric models --project ReserveFlow
+covaric generate --remote "ReserveFlow/Lifecycle"          # inherits saved seeds
+covaric coverage --remote "ReserveFlow/Lifecycle"
+covaric export   --remote "ReserveFlow/Lifecycle" --format gherkin -o suite.feature
 ```
 
 ## Model format
