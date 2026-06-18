@@ -54,6 +54,31 @@ def test_text_and_json_models_are_equivalent():
         assert sut_json.is_consistent(probe) == sut_text.is_consistent(probe)
 
 
+def test_in_set_with_commas_parses():
+    # The comma inside IN {"a", "b"} must NOT be treated as a conjunction
+    # separator (regression: "Cannot parse condition: '\"b\"}'").
+    sut = from_text(
+        'Transition: Confirm, Cancel\n'
+        'FromStatus: Requested, Confirmed, Seated\n'
+        'IF [Transition] = "Cancel" THEN [FromStatus] IN {"Requested", "Confirmed"};\n'
+    )
+    assert len(sut.constraints) == 1
+    # Cancelling from Seated violates the IN membership; from Requested is fine.
+    assert not sut.is_consistent({"Transition": "Cancel", "FromStatus": "Seated"})
+    assert sut.is_consistent({"Transition": "Cancel", "FromStatus": "Requested"})
+    assert sut.is_consistent({"Transition": "Cancel", "FromStatus": "Confirmed"})
+
+
+def test_in_set_combined_with_and():
+    sut = from_text(
+        'A: a1, a2\nB: b1, b2\nC: c1, c2\n'
+        'IF [A] = "a1" THEN [B] IN {"b1", "b2"} AND [C] = "c1";\n'
+    )
+    rule = sut.constraints[0]
+    assert len(rule.consequent) == 2  # the IN survived; AND split correctly
+    assert not sut.is_consistent({"A": "a1", "B": "b1", "C": "c2"})
+
+
 def test_load_dispatches_on_extension(tmp_path):
     txt = tmp_path / "m.txt"
     txt.write_text(TEXT_MODEL, encoding="utf-8")

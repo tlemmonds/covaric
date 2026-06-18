@@ -128,15 +128,52 @@ def _parse_forbidden(line: str) -> ForbiddenCombination:
     return ForbiddenCombination(mapping)
 
 
+def _split_conjuncts(segment: str) -> List[str]:
+    """Split a conjunction on top-level ``,`` / ``AND`` separators.
+
+    Commas inside a ``{...}`` value set (e.g. ``IN {"a", "b"}``) and inside
+    quotes are NOT separators, so set-membership conditions survive intact.
+    """
+    parts: List[str] = []
+    buf: List[str] = []
+    depth = 0
+    in_quote = False
+    i = 0
+    while i < len(segment):
+        ch = segment[i]
+        if ch == '"':
+            in_quote = not in_quote
+            buf.append(ch)
+        elif not in_quote and ch == "{":
+            depth += 1
+            buf.append(ch)
+        elif not in_quote and ch == "}":
+            depth = max(0, depth - 1)
+            buf.append(ch)
+        elif not in_quote and depth == 0 and ch == ",":
+            parts.append("".join(buf))
+            buf = []
+        elif (
+            not in_quote
+            and depth == 0
+            and segment[i : i + 3].upper() == "AND"
+            and (i == 0 or not segment[i - 1].isalnum())
+            and (i + 3 >= len(segment) or not segment[i + 3].isalnum())
+        ):
+            parts.append("".join(buf))
+            buf = []
+            i += 3
+            continue
+        else:
+            buf.append(ch)
+        i += 1
+    parts.append("".join(buf))
+    return [p.strip() for p in parts if p.strip()]
+
+
 def _parse_conditions(segment: str) -> List[Condition]:
     """Parse a conjunction of conditions separated by ``AND`` or commas."""
-    chunks = re.split(r"\bAND\b|,", segment, flags=re.IGNORECASE)
-    conditions: List[Condition] = []
-    for chunk in chunks:
-        chunk = chunk.strip()
-        if not chunk:
-            continue
-        conditions.append(_parse_condition(chunk))
+    conditions: List[Condition] = [_parse_condition(chunk) for chunk in _split_conjuncts(segment)]
     if not conditions:
         raise ValueError(f"No conditions found in: {segment!r}")
     return conditions
