@@ -8,7 +8,24 @@ import CoverageMatrix from "./CoverageMatrix.jsx";
 import ExportPanel from "./ExportPanel.jsx";
 import WorkflowEditor from "./WorkflowEditor.jsx";
 import TreeView from "./TreeView.jsx";
+import SeedEditor from "./SeedEditor.jsx";
 import { parseParameters } from "../parseModel.js";
+
+// Keep only seed entries the current model can honor: known parameter, current
+// value, and at least one pinned value. Stale/empty seeds are dropped before
+// they reach the engine (which would otherwise reject them).
+function cleanSeeds(seeds, params) {
+  const values = Object.fromEntries(params.map((p) => [p.name, p.values]));
+  return seeds
+    .map((s) => {
+      const out = {};
+      for (const [k, v] of Object.entries(s)) {
+        if (values[k] && values[k].includes(v)) out[k] = v;
+      }
+      return out;
+    })
+    .filter((s) => Object.keys(s).length > 0);
+}
 import EfficiencyBanner from "./EfficiencyBanner.jsx";
 import EfficiencyPanel from "./EfficiencyPanel.jsx";
 
@@ -20,6 +37,7 @@ export default function ModelView({ id }) {
   const [modelText, setModelText] = useState("");
   const [strength, setStrength] = useState(2);
   const [workflow, setWorkflow] = useState([]);
+  const [seeds, setSeeds] = useState([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -42,6 +60,7 @@ export default function ModelView({ id }) {
         setModelText(m.model_text);
         setStrength(m.strength);
         setWorkflow(m.workflow || []);
+        setSeeds(m.seeds || []);
         setDirty(false);
       } catch (e) {
         setLoadError(e.message);
@@ -66,6 +85,7 @@ export default function ModelView({ id }) {
         model_text: modelText,
         strength,
         workflow,
+        seeds,
       });
       setModel(m);
       setDirty(false);
@@ -80,9 +100,10 @@ export default function ModelView({ id }) {
     setBusy(true);
     setError("");
     try {
+      const sent = cleanSeeds(seeds, parseParameters(modelText));
       const [gen, cov] = await Promise.all([
-        generate(modelText, strength),
-        coverage(modelText, strength),
+        generate(modelText, strength, sent),
+        coverage(modelText, strength, sent),
       ]);
       setResult(gen);
       setCover(cov);
@@ -152,6 +173,9 @@ export default function ModelView({ id }) {
         <h2 className="mt">Workflow</h2>
         <WorkflowEditor steps={workflow} onChange={edit(setWorkflow)} />
 
+        <h2 className="mt">Must-run scenarios</h2>
+        <SeedEditor params={parseParameters(modelText)} seeds={seeds} onChange={edit(setSeeds)} />
+
         <div className="controls">
           <label>
             Strength&nbsp;t
@@ -211,7 +235,12 @@ export default function ModelView({ id }) {
                 </>
               )}
               {tab === "export" && (
-                <ExportPanel modelText={modelText} strength={strength} workflow={workflow} />
+                <ExportPanel
+                  modelText={modelText}
+                  strength={strength}
+                  workflow={workflow}
+                  seeds={cleanSeeds(seeds, parseParameters(modelText))}
+                />
               )}
             </div>
           </>

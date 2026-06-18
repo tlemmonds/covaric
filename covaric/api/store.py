@@ -73,12 +73,22 @@ def init_db() -> None:
               model_text  TEXT NOT NULL DEFAULT '',
               strength    INTEGER NOT NULL DEFAULT 2,
               workflow    TEXT NOT NULL DEFAULT '[]',
+              seeds       TEXT NOT NULL DEFAULT '[]',
               created_at  TEXT NOT NULL,
               updated_at  TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_models_project ON models(project_id);
             """
         )
+        # Migrate older databases that predate a column (the Render disk persists
+        # across deploys, so the table may already exist without `seeds`).
+        _ensure_column(c, "models", "seeds", "TEXT NOT NULL DEFAULT '[]'")
+
+
+def _ensure_column(c, table: str, column: str, ddl: str) -> None:
+    existing = {r[1] for r in c.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in existing:
+        c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
 
 # ---------------------------------------------------------------------------
@@ -146,6 +156,7 @@ def delete_project(project_id: str) -> bool:
 def _model_dict(row) -> dict:
     d = dict(row)
     d["workflow"] = json.loads(d.get("workflow") or "[]")
+    d["seeds"] = json.loads(d.get("seeds") or "[]")
     return d
 
 
@@ -170,6 +181,7 @@ def create_model(
     model_text: str = "",
     strength: int = 2,
     workflow: Optional[list] = None,
+    seeds: Optional[list] = None,
 ) -> Optional[dict]:
     with _conn() as c:
         if not c.execute("SELECT 1 FROM projects WHERE id=?", (project_id,)).fetchone():
@@ -177,23 +189,23 @@ def create_model(
         mid, now = _new_id(), _now()
         c.execute(
             """INSERT INTO models
-               (id,project_id,name,description,model_text,strength,workflow,created_at,updated_at)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
+               (id,project_id,name,description,model_text,strength,workflow,seeds,created_at,updated_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?)""",
             (mid, project_id, name, description, model_text, strength,
-             json.dumps(workflow or []), now, now),
+             json.dumps(workflow or []), json.dumps(seeds or []), now, now),
         )
         row = c.execute("SELECT * FROM models WHERE id=?", (mid,)).fetchone()
         return _model_dict(row)
 
 
 def update_model(model_id: str, **fields) -> Optional[dict]:
-    allowed = {"name", "description", "model_text", "strength", "workflow"}
+    allowed = {"name", "description", "model_text", "strength", "workflow", "seeds"}
     sets, vals = [], []
     for key, value in fields.items():
         if key not in allowed or value is None:
             continue
         sets.append(f"{key}=?")
-        vals.append(json.dumps(value) if key == "workflow" else value)
+        vals.append(json.dumps(value) if key in ("workflow", "seeds") else value)
     if sets:
         sets.append("updated_at=?")
         vals.append(_now())

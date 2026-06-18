@@ -36,15 +36,16 @@ function formatDetail(detail) {
 }
 
 // modelText -> the PICT-style text from the editor.
+// seeds -> must-run scenarios: [{param: value, …}] guaranteed first, in order.
 // Data endpoints are namespaced under /api (the UI owns "/").
-export function generate(modelText, strength) {
-  return post("/api/generate", { model_text: modelText, strength });
+export function generate(modelText, strength, seeds) {
+  return post("/api/generate", { model_text: modelText, strength, seeds });
 }
 
-export function coverage(modelText, strength) {
-  return post("/api/coverage", { model_text: modelText, strength, include_matrix: true });
+export function coverage(modelText, strength, seeds) {
+  return post("/api/coverage", { model_text: modelText, strength, include_matrix: true, seeds });
 }
 
-export function exportArtifact(modelText, strength, format, workflow) {
-  return post("/api/export", { model_text: modelText, strength, format, workflow });
+export function exportArtifact(modelText, strength, format, workflow, seeds) {
+  return post("/api/export", { model_text: modelText, strength, format, workflow, seeds });
 }

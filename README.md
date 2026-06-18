@@ -30,6 +30,10 @@ both small and high-yield.
   rules, with equality / inequality / set-membership conditions.
 - **Engine** — an **IPOG** (In-Parameter-Order-General) generator that builds a
   *t*-way covering array of any strength, honoring constraints.
+- **Must-run scenarios (seeding)** — pin partial scenarios that are guaranteed
+  to appear in the suite and emitted first, in a user-defined order (the
+  "seeding" feature of PICT / NIST ACTS); seeds count toward coverage so the
+  suite stays minimal.
 - **Coverage** — measures the exact percentage of valid *t*-way interactions a
   test set covers and emits a green / red interaction matrix report.
 - **Export** — Gherkin (`Given`/`When`/`Then`) feature files and a skeletal

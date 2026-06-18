@@ -15,10 +15,19 @@ class TestSet:
     and reports.
     """
 
-    def __init__(self, tests: List[Assignment], parameter_names: List[str], strength: int):
+    def __init__(
+        self,
+        tests: List[Assignment],
+        parameter_names: List[str],
+        strength: int,
+        seed_count: int = 0,
+    ):
         self.tests: List[Assignment] = tests
         self.parameter_names: List[str] = list(parameter_names)
         self.strength: int = strength
+        # The first ``seed_count`` tests are must-run (seeded) scenarios, emitted
+        # first in the order they were supplied.
+        self.seed_count: int = seed_count
 
     def __len__(self) -> int:
         return len(self.tests)

@@ -44,6 +44,21 @@ def test_model_crud_and_workflow_roundtrip(clean_db):
     assert store.list_models(proj["id"]) == []
 
 
+def test_model_seeds_roundtrip(clean_db):
+    store = clean_db
+    proj = store.create_project("Checkout")
+    seeds = [{"OS": "Win", "Pay": "Card"}, {"Pay": "PayPal"}]
+    m = store.create_model(proj["id"], name="Payment", model_text="OS: Win, Mac\n", seeds=seeds)
+    assert m["seeds"] == seeds  # JSON roundtrip preserved
+    # Default is an empty list when omitted.
+    m2 = store.create_model(proj["id"], name="NoSeeds")
+    assert m2["seeds"] == []
+    # Update replaces, and leaves other fields untouched.
+    m3 = store.update_model(m["id"], seeds=[{"OS": "Mac"}])
+    assert m3["seeds"] == [{"OS": "Mac"}]
+    assert m3["name"] == "Payment"
+
+
 def test_create_model_requires_existing_project(clean_db):
     store = clean_db
     assert store.create_model("ghost", name="X") is None

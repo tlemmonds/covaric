@@ -40,8 +40,21 @@ Row = List[Optional[str]]
 Target = Tuple[Tuple[int, ...], Tuple[str, ...]]
 
 
-def generate(sut: SystemUnderTest, strength: int = 2) -> TestSet:
-    """Generate a ``strength``-way covering array for ``sut`` honoring constraints."""
+def generate(
+    sut: SystemUnderTest,
+    strength: int = 2,
+    seeds: Optional[Sequence[Dict[str, str]]] = None,
+) -> TestSet:
+    """Generate a ``strength``-way covering array for ``sut`` honoring constraints.
+
+    ``seeds`` are **must-run scenarios** (the "seeding" feature of PICT / NIST
+    ACTS): each is a *partial* assignment ``{param: value, …}`` that is
+    guaranteed to appear in the suite, completed into a full valid test, and
+    emitted **first** in the given order. Seeded rows participate in coverage, so
+    the remaining array is built around them and the suite stays minimal. A seed
+    that names an unknown parameter or value, or that violates a constraint,
+    raises ``ValueError``.
+    """
     t = strength
     params = sut.parameters
     n = len(params)
@@ -52,15 +65,26 @@ def generate(sut: SystemUnderTest, strength: int = 2) -> TestSet:
     if n == 0:
         return TestSet([], names, t)
 
-    # If the strength meets or exceeds the parameter count, the covering array
-    # is just the (constraint-filtered) exhaustive cartesian product.
-    if t >= n:
-        tests = _exhaustive(sut)
-        return TestSet(tests, names, t)
+    seed_rows = _build_seed_rows(sut, seeds, names)
 
-    # --- Step 1: seed with all consistent combinations of the first t params.
-    rows: List[Row] = []
+    # If the strength meets or exceeds the parameter count, the covering array
+    # is just the (constraint-filtered) exhaustive cartesian product, with any
+    # must-run scenarios completed and floated to the top.
+    if t >= n:
+        tests = _exhaustive(sut, seed_rows, names)
+        return TestSet(tests, names, t, seed_count=len(seed_rows))
+
+    # --- Step 1: must-run seed rows first, then all consistent combinations of
+    # the first t params (skipping any combo a seed already fully fixes).
+    rows: List[Row] = [list(r) for r in seed_rows]
+    seeded_first_t = {
+        tuple(r[j] for j in range(t))
+        for r in seed_rows
+        if all(r[j] is not DONT_CARE for j in range(t))
+    }
     for value_tuple in product(*(params[j].values for j in range(t))):
+        if value_tuple in seeded_first_t:
+            continue
         assignment = {names[j]: value_tuple[j] for j in range(t)}
         if sut.is_consistent(assignment):
             row: Row = [DONT_CARE] * n
@@ -74,6 +98,11 @@ def generate(sut: SystemUnderTest, strength: int = 2) -> TestSet:
 
         # Horizontal growth: assign P_i to every existing test.
         for row in rows:
+            if row[i] is not DONT_CARE:
+                # Slot already bound (a seed fixed P_i): credit whatever it
+                # covers, but never overwrite the must-run value.
+                targets -= _covered_by_value(row, i, row[i], targets)
+                continue
             best_value: Optional[str] = None
             best_cover: Set[Target] = set()
             best_count = -1
@@ -116,18 +145,62 @@ def generate(sut: SystemUnderTest, strength: int = 2) -> TestSet:
         _fill_dont_cares(sut, row, names)
 
     tests = [_assignment(row, names) for row in rows]
-    return TestSet(tests, names, t)
+    return TestSet(tests, names, t, seed_count=len(seed_rows))
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-def _exhaustive(sut: SystemUnderTest) -> List[Dict[str, str]]:
-    names = [p.name for p in sut.parameters]
+def _build_seed_rows(
+    sut: SystemUnderTest,
+    seeds: Optional[Sequence[Dict[str, str]]],
+    names: Sequence[str],
+) -> List[Row]:
+    """Validate must-run seeds and turn each into a partial row.
+
+    Each seed is a partial assignment ``{param: value}``; empty seeds are
+    ignored. Unknown parameters/values or constraint violations raise
+    ``ValueError`` so the caller can report a precise message.
+    """
+    index = {name: i for i, name in enumerate(names)}
+    seed_rows: List[Row] = []
+    for seed in seeds or []:
+        assignment = {k: v for k, v in (seed or {}).items()}
+        if not assignment:
+            continue
+        for name, value in assignment.items():
+            if name not in index:
+                raise ValueError(f"seed names unknown parameter {name!r}")
+            if value not in sut.parameters[index[name]].values:
+                raise ValueError(f"seed value {value!r} is not a value of {name!r}")
+        if not sut.is_consistent(assignment):
+            raise ValueError(f"seed {assignment} violates the model constraints")
+        row: Row = [DONT_CARE] * len(names)
+        for name, value in assignment.items():
+            row[index[name]] = value
+        seed_rows.append(row)
+    return seed_rows
+
+
+def _exhaustive(
+    sut: SystemUnderTest, seed_rows: List[Row], names: Sequence[str]
+) -> List[Dict[str, str]]:
     out: List[Dict[str, str]] = []
+    seen: Set[Tuple[Optional[str], ...]] = set()
+    # Must-run seeds first: complete each to one full valid row.
+    for srow in seed_rows:
+        row = list(srow)
+        _fill_dont_cares(sut, row, names)
+        key = tuple(row)
+        if key not in seen:
+            seen.add(key)
+            out.append(_assignment(row, names))
     for value_tuple in product(*(p.values for p in sut.parameters)):
+        if value_tuple in seen:
+            continue
         assignment = dict(zip(names, value_tuple))
         if sut.is_consistent(assignment):
+            seen.add(value_tuple)
             out.append(assignment)
     return out
 

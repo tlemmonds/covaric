@@ -90,3 +90,32 @@ def test_strength_bounds_and_too_many_params_rejected():
 def test_invalid_model_returns_400():
     bad = {"parameters": [{"name": "A", "values": []}]}
     assert client.post("/api/generate", json={"model": bad}).status_code == 400
+
+
+def test_generate_with_seeds_floats_them_first():
+    seeds = [{"A": "a3", "B": "b3"}, {"D": "d2"}]
+    r = client.post("/api/generate", json={"model": JSON_MODEL, "strength": 2, "seeds": seeds})
+    assert r.status_code == 200
+    data = r.json()
+    assert data["seed_count"] == 2
+    assert data["tests"][0]["A"] == "a3" and data["tests"][0]["B"] == "b3"
+    assert data["tests"][1]["D"] == "d2"
+
+
+def test_invalid_seed_returns_400():
+    r = client.post(
+        "/api/generate",
+        json={"model_text": TEXT_MODEL, "strength": 2,
+              "seeds": [{"OS": "Windows", "Browser": "Safari"}]},  # violates IF/THEN
+    )
+    assert r.status_code == 400
+    assert "must-run" in r.json()["detail"].lower()
+
+
+def test_coverage_with_seeds_stays_complete():
+    seeds = [{"A": "a1", "B": "b2"}]
+    r = client.post("/api/coverage", json={"model": JSON_MODEL, "strength": 2, "seeds": seeds})
+    assert r.status_code == 200
+    data = r.json()
+    assert data["percent"] == 100.0
+    assert data["tests"][0]["A"] == "a1" and data["tests"][0]["B"] == "b2"

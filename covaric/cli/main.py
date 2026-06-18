@@ -80,6 +80,28 @@ def _build_parser() -> argparse.ArgumentParser:
 def _add_common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--model", "-m", required=True, help="path to the model file (.txt or .json)")
     p.add_argument("--strength", "-t", type=int, default=2, help="interaction strength t (default: 2)")
+    p.add_argument(
+        "--seed", action="append", default=[], metavar="P=V,...", dest="seeds",
+        help="must-run scenario as comma-separated Param=Value pairs; repeatable, "
+             "emitted first in the order given",
+    )
+
+
+def _parse_seeds(seed_specs: List[str]) -> List[dict]:
+    seeds: List[dict] = []
+    for spec in seed_specs or []:
+        assignment: dict = {}
+        for pair in spec.split(","):
+            pair = pair.strip()
+            if not pair:
+                continue
+            if "=" not in pair:
+                raise ValueError(f"bad --seed pair {pair!r}; expected Param=Value")
+            key, value = pair.split("=", 1)
+            assignment[key.strip()] = value.strip()
+        if assignment:
+            seeds.append(assignment)
+    return seeds
 
 
 # ---------------------------------------------------------------------------
@@ -87,7 +109,7 @@ def _add_common(p: argparse.ArgumentParser) -> None:
 # ---------------------------------------------------------------------------
 def _cmd_generate(args) -> int:
     sut = load(args.model)
-    testset = generate(sut, args.strength)
+    testset = generate(sut, args.strength, seeds=_parse_seeds(args.seeds))
     text = _render_tests(testset, args.format)
     _emit(text, args.output)
     if not args.output:
@@ -101,7 +123,7 @@ def _cmd_generate(args) -> int:
 
 def _cmd_coverage(args) -> int:
     sut = load(args.model)
-    testset = generate(sut, args.strength)
+    testset = generate(sut, args.strength, seeds=_parse_seeds(args.seeds))
     color = (not args.no_color) and (args.output is None) and sys.stdout.isatty()
     report = full_report(sut, list(testset), args.strength, color=color)
     _emit(report + "\n", args.output)
@@ -110,7 +132,7 @@ def _cmd_coverage(args) -> int:
 
 def _cmd_export(args) -> int:
     sut = load(args.model)
-    testset = generate(sut, args.strength)
+    testset = generate(sut, args.strength, seeds=_parse_seeds(args.seeds))
     if args.format == "gherkin":
         text = to_gherkin(testset, args.feature_name)
     elif args.format == "outline":

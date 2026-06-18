@@ -88,12 +88,20 @@ class ModelInput(_Base):
         description='PICT-style text, e.g. "OS: Win, Mac\\nIF [OS]=\\"Win\\" THEN ...;"',
     )
     strength: int = Field(default=2, ge=MIN_STRENGTH, le=MAX_STRENGTH, description="Interaction strength t")
+    seeds: Optional[List[Dict[str, str]]] = Field(
+        default=None,
+        description=(
+            "Must-run scenarios (seeding): each is a partial {param: value} "
+            "assignment guaranteed to appear in the suite, emitted first in order."
+        ),
+    )
 
 
 class GenerateResponse(_Base):
     strength: int
     parameter_names: List[str]
     count: int
+    seed_count: int = 0
     tests: List[Dict[str, str]]
 
 
@@ -174,6 +182,14 @@ def _build_sut(payload: ModelInput) -> SystemUnderTest:
     return sut
 
 
+def _generate(sut: SystemUnderTest, strength: int, seeds=None):
+    """Run the engine, surfacing seed/model errors as HTTP 400."""
+    try:
+        return generate(sut, strength, seeds=seeds)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid must-run scenario: {exc}") from exc
+
+
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
@@ -213,11 +229,12 @@ def api_health() -> dict:
 def generate_endpoint(req: ModelInput) -> GenerateResponse:
     """Generate a t-way covering array honoring the model's constraints."""
     sut = _build_sut(req)
-    ts = generate(sut, req.strength)
+    ts = _generate(sut, req.strength, seeds=req.seeds)
     return GenerateResponse(
         strength=ts.strength,
         parameter_names=ts.parameter_names,
         count=len(ts),
+        seed_count=ts.seed_count,
         tests=[dict(t) for t in ts],
     )
 
@@ -229,7 +246,7 @@ def coverage_endpoint(req: CoverageRequest) -> CoverageResponse:
     if req.tests is not None:
         tests = req.tests
     else:
-        tests = [dict(t) for t in generate(sut, req.strength)]
+        tests = [dict(t) for t in _generate(sut, req.strength, seeds=req.seeds)]
     report = measure(sut, tests, req.strength)
     matrix = None
     matrix_data = None
@@ -258,7 +275,7 @@ def coverage_endpoint(req: CoverageRequest) -> CoverageResponse:
 def export_endpoint(req: ExportRequest) -> ExportResponse:
     """Export the covering array as a Gherkin feature or pytest scaffold."""
     sut = _build_sut(req)
-    ts = generate(sut, req.strength)
+    ts = _generate(sut, req.strength, seeds=req.seeds)
     fmt = req.format.lower()
     if fmt == "gherkin":
         artifact = to_gherkin(ts, req.feature_name, workflow=req.workflow)

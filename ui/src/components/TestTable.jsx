@@ -4,13 +4,18 @@ import React from "react";
 // one row per test case.
 export default function TestTable({ result }) {
   if (!result) return null;
-  const { parameter_names, tests, count, strength } = result;
+  const { parameter_names, tests, count, strength, seed_count = 0 } = result;
   return (
     <div>
       <p className="muted">
         <strong>{count}</strong> tests &middot; strength {strength} (
         {strength === 2 ? "pairwise" : `${strength}-way`}) &middot;{" "}
         {parameter_names.length} parameters
+        {seed_count > 0 && (
+          <>
+            {" "}&middot; <span className="mustrun-note">★ {seed_count} must-run first</span>
+          </>
+        )}
       </p>
       <div className="table-wrap">
         <table className="grid">
@@ -23,14 +28,20 @@ export default function TestTable({ result }) {
             </tr>
           </thead>
           <tbody>
-            {tests.map((t, i) => (
-              <tr key={i}>
-                <td className="rownum">{i + 1}</td>
-                {parameter_names.map((n) => (
-                  <td key={n}>{t[n]}</td>
-                ))}
-              </tr>
-            ))}
+            {tests.map((t, i) => {
+              const mustRun = i < seed_count;
+              return (
+                <tr key={i} className={mustRun ? "mustrun" : ""}>
+                  <td className="rownum">
+                    {mustRun && <span className="star" title="Must-run scenario">★</span>}
+                    {i + 1}
+                  </td>
+                  {parameter_names.map((n) => (
+                    <td key={n}>{t[n]}</td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

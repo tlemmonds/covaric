@@ -21,7 +21,7 @@ layer only persists the definitions.
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -51,12 +51,17 @@ class ProjectUpdate(BaseModel):
     description: Optional[str] = None
 
 
+# A must-run scenario: a partial {param: value} assignment (seeding).
+Seed = Dict[str, str]
+
+
 class ModelCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     description: str = ""
     model_text: str = ""
     strength: int = Field(default=2, ge=STRENGTH_MIN, le=STRENGTH_MAX)
     workflow: List[WorkflowStep] = Field(default_factory=list)
+    seeds: List[Seed] = Field(default_factory=list)
 
 
 class ModelUpdate(BaseModel):
@@ -65,6 +70,7 @@ class ModelUpdate(BaseModel):
     model_text: Optional[str] = None
     strength: Optional[int] = Field(default=None, ge=STRENGTH_MIN, le=STRENGTH_MAX)
     workflow: Optional[List[WorkflowStep]] = None
+    seeds: Optional[List[Seed]] = None
 
 
 # ---------------------------------------------------------------------------
@@ -122,6 +128,7 @@ def create_model(pid: str, body: ModelCreate) -> dict:
         model_text=body.model_text,
         strength=body.strength,
         workflow=[s.model_dump() for s in body.workflow],
+        seeds=body.seeds,
     )
     if not model:
         raise HTTPException(404, "Project not found")
