@@ -7,6 +7,8 @@ import Matrix from "./Matrix.jsx";
 import CoverageMatrix from "./CoverageMatrix.jsx";
 import ExportPanel from "./ExportPanel.jsx";
 import WorkflowEditor from "./WorkflowEditor.jsx";
+import EfficiencyBanner from "./EfficiencyBanner.jsx";
+import EfficiencyPanel from "./EfficiencyPanel.jsx";
 
 export default function ModelView({ id }) {
   const [model, setModel] = useState(null);
@@ -166,13 +168,22 @@ export default function ModelView({ id }) {
               </button>
             </nav>
             <div className="tab-body">
-              {tab === "tests" && <TestTable result={result} />}
-              {tab === "coverage" &&
-                (cover && cover.coverage_matrix ? (
-                  <CoverageMatrix cm={cover.coverage_matrix} tests={cover.tests} />
-                ) : (
-                  <Matrix coverage={cover} />
-                ))}
+              {tab === "tests" && (
+                <>
+                  {cover && <EfficiencyBanner eff={cover.efficiency} />}
+                  <TestTable result={result} />
+                </>
+              )}
+              {tab === "coverage" && (
+                <>
+                  {cover && <EfficiencyPanel eff={cover.efficiency} />}
+                  {cover && cover.coverage_matrix ? (
+                    <CoverageMatrix cm={cover.coverage_matrix} tests={cover.tests} />
+                  ) : (
+                    <Matrix coverage={cover} />
+                  )}
+                </>
+              )}
               {tab === "export" && (
                 <ExportPanel modelText={modelText} strength={strength} workflow={workflow} />
               )}

@@ -2,10 +2,12 @@ from covaric.constraints import ForbiddenCombination
 from covaric.coverage import (
     all_interactions,
     combined_coverage_matrix,
+    efficiency_stats,
     measure,
     pair_matrix_data,
     render_pair_matrix,
 )
+from covaric.engine import generate
 from covaric.engine import generate
 from covaric.model import Parameter, SystemUnderTest
 
@@ -108,3 +110,25 @@ def test_combined_coverage_matrix_structure_and_drilldown():
     # pair_stats: A-B has 3 valid pairs (a1b1 excluded), 2 covered here.
     ab_stat = next(s for s in cm["pair_stats"] if s["param_a"] == "A" and s["param_b"] == "B")
     assert ab_stat["total"] == 3
+
+
+def test_efficiency_stats_quantify_the_win():
+    from covaric.model import Parameter, SystemUnderTest
+
+    # 4 params x 3 values: exhaustive = 81, pairwise array is far smaller.
+    sut = SystemUnderTest("m", [Parameter.of(c, [c + "1", c + "2", c + "3"]) for c in "ABCD"])
+    tests = [dict(t) for t in generate(sut, 2)]
+    rep = measure(sut, tests, 2)
+    eff = efficiency_stats(sut, tests, 2, rep.total, rep.covered_count)
+
+    assert eff["exhaustive"] == "81"
+    assert eff["num_tests"] == len(tests)
+    assert 0 < eff["reduction_percent"] < 100
+    # reduction matches the definition
+    assert eff["reduction_percent"] == round((1 - len(tests) / 81) * 100, 1)
+    assert eff["coverage_percent"] == 100.0
+    assert eff["interactions_per_test"] > 0
+    # per-strength comparison includes the current strength and grows with t
+    ts = {row["t"]: row["tests"] for row in eff["by_strength"]}
+    assert 2 in ts and ts[2] == len(tests)
+    assert ts[1] <= ts[2] <= ts[3]  # higher strength never needs fewer tests

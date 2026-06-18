@@ -74,15 +74,23 @@ IF [OS] = "Windows" THEN [Browser] <> "Safari";
 > was consulted or used** for the engine, model, constraints, or coverage math.
 > In particular, none of that is sourced from Hexawise.
 >
-> **Disclosure (coverage-matrix UI).** One *presentation-layer* feature — the
-> interactive coverage-matrix view in the web UI ([`ui/`](ui/)) — took
-> **conceptual** inspiration from a single public Hexawise blog post,
-> ["Introducing the Hexawise Coverage Matrix"](https://hexawise.com/posts/introducing-the-hexawise-coverage-matrix),
-> read only to understand the general UX of a test-by-test coverage matrix. No
-> Hexawise code, markup, styling, or assets were used; the implementation, data
-> model, and `/api/coverage` matrix payload are entirely original and computed
-> from Covaric's own clean-room coverage measurement. This disclosure exists so
-> the provenance record stays honest about what informed which layer.
+> **Disclosure (UI / framing only).** Two *presentation-layer* aspects of the
+> web UI ([`ui/`](ui/)) took **conceptual** inspiration from public Hexawise blog
+> posts, read only to understand general UX and messaging:
+>
+> * the interactive coverage-matrix view — from
+>   ["Introducing the Hexawise Coverage Matrix"](https://hexawise.com/posts/introducing-the-hexawise-coverage-matrix);
+> * the efficiency / value-add framing ("more coverage in fewer tests") behind
+>   the efficiency panel — from
+>   ["The secret behind Hexawise's test design"](https://hexawise.com/posts/the-secret-behind-hexawise-s-test-design).
+>
+> No Hexawise code, markup, styling, assets, or numbers were used. The
+> implementations, data models, the `/api/coverage` matrix/efficiency payloads,
+> and **every metric shown** are entirely original and computed by Covaric's own
+> clean-room engine and coverage measurement (the efficiency rationale is
+> grounded in the public NIST fault-distribution data already cited below). This
+> disclosure exists so the provenance record stays honest about what informed
+> which layer.
 
 **Initial commit date-stamp: 2026-06-11.**
 

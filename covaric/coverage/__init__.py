@@ -11,6 +11,7 @@ from .measure import (
     covered_interactions,
     measure,
 )
+from .efficiency import efficiency_stats
 from .report import (
     combined_coverage_matrix,
     full_report,
@@ -28,5 +29,6 @@ __all__ = [
     "render_pair_matrix",
     "pair_matrix_data",
     "combined_coverage_matrix",
+    "efficiency_stats",
     "full_report",
 ]

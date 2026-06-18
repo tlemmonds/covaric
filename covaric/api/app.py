@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .. import __version__
 from ..coverage import (
     combined_coverage_matrix,
+    efficiency_stats,
     measure,
     pair_matrix_data,
     render_pair_matrix,
@@ -122,6 +123,7 @@ class CoverageResponse(_Base):
     matrix: Optional[str] = None
     matrix_data: Optional[List[PairGrid]] = None
     coverage_matrix: Optional[dict] = None  # combined interactive matrix payload
+    efficiency: Optional[dict] = None  # value-add metrics (vs exhaustive, per strength)
     tests: List[Dict[str, str]]
 
 
@@ -236,6 +238,7 @@ def coverage_endpoint(req: CoverageRequest) -> CoverageResponse:
         matrix = render_pair_matrix(sut, tests, color=False)
         matrix_data = pair_matrix_data(sut, tests)
         coverage_matrix = combined_coverage_matrix(sut, tests)
+    efficiency = efficiency_stats(sut, tests, req.strength, report.total, report.covered_count)
     return CoverageResponse(
         strength=report.strength,
         total=report.total,
@@ -246,6 +249,7 @@ def coverage_endpoint(req: CoverageRequest) -> CoverageResponse:
         matrix=matrix,
         matrix_data=matrix_data,
         coverage_matrix=coverage_matrix,
+        efficiency=efficiency,
         tests=tests,
     )
 
