@@ -16,3 +16,6 @@ htmlcov/
 # Playwright MCP artifacts
 .playwright-mcp/
 *.png
+
+# local SQLite dev DBs
+*.db

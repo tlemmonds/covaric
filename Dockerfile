@@ -25,6 +25,10 @@ RUN pip install --no-cache-dir ".[api]"
 COPY --from=ui /ui/dist ./ui_dist
 ENV COVARIC_STATIC_DIR=/app/ui_dist
 
+# Projects/models persistence: SQLite on the Render persistent disk mounted at
+# /data (see render.yaml). Survives redeploys.
+ENV COVARIC_DB_PATH=/data/covaric.db
+
 EXPOSE 8000
 
 # Honor $PORT when a host (e.g. Render) injects it; default to 8000 locally.

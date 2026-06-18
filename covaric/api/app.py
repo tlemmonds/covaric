@@ -128,6 +128,10 @@ class CoverageResponse(_Base):
 class ExportRequest(ModelInput):
     format: str = Field(default="gherkin", description="gherkin | outline | pytest")
     feature_name: str = "Combinatorial test suite"
+    workflow: Optional[List[Dict[str, str]]] = Field(
+        default=None,
+        description="Optional ordered [{keyword, text}] steps woven into Gherkin scenarios.",
+    )
 
 
 class ExportResponse(_Base):
@@ -253,9 +257,9 @@ def export_endpoint(req: ExportRequest) -> ExportResponse:
     ts = generate(sut, req.strength)
     fmt = req.format.lower()
     if fmt == "gherkin":
-        artifact = to_gherkin(ts, req.feature_name)
+        artifact = to_gherkin(ts, req.feature_name, workflow=req.workflow)
     elif fmt == "outline":
-        artifact = to_gherkin_outline(ts, req.feature_name)
+        artifact = to_gherkin_outline(ts, req.feature_name, workflow=req.workflow)
     elif fmt == "pytest":
         artifact = to_pytest(ts)
     else:
@@ -266,6 +270,13 @@ def export_endpoint(req: ExportRequest) -> ExportResponse:
 
 
 app.include_router(api)
+
+# Persistence layer: projects + models CRUD, backed by SQLite (see store.py).
+from . import store  # noqa: E402
+from .projects import router as projects_router  # noqa: E402
+
+store.init_db()
+app.include_router(projects_router)
 
 
 # ---------------------------------------------------------------------------

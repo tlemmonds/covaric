@@ -13,3 +13,8 @@ services:
     plan: starter
     healthCheckPath: /health
     autoDeploy: true
+    # Persistent disk for the SQLite projects/models DB (COVARIC_DB_PATH=/data/...).
+    disk:
+      name: covaric-data
+      mountPath: /data
+      sizeGB: 1

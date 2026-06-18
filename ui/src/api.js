@@ -45,6 +45,6 @@ export function coverage(modelText, strength) {
   return post("/api/coverage", { model_text: modelText, strength, include_matrix: true });
 }
 
-export function exportArtifact(modelText, strength, format) {
-  return post("/api/export", { model_text: modelText, strength, format });
+export function exportArtifact(modelText, strength, format, workflow) {
+  return post("/api/export", { model_text: modelText, strength, format, workflow });
 }

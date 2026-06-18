@@ -7,7 +7,7 @@ const FORMATS = [
   { id: "pytest", label: "pytest scaffold", ext: "py" },
 ];
 
-export default function ExportPanel({ modelText, strength }) {
+export default function ExportPanel({ modelText, strength, workflow }) {
   const [format, setFormat] = useState("gherkin");
   const [artifact, setArtifact] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export default function ExportPanel({ modelText, strength }) {
     setError("");
     setCopied(false);
     try {
-      const res = await exportArtifact(modelText, strength, format);
+      const res = await exportArtifact(modelText, strength, format, workflow);
       setArtifact(res.artifact);
     } catch (e) {
       setError(e.message);
