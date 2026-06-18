@@ -806,6 +806,68 @@ button.attn {
   color: var(--accent);
 }
 
+/* ---- Text / Tree toggle ---- */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.section-head h2 {
+  margin: 0;
+}
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.seg button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 5px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.seg button.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ---- tree (mind-map) view ---- */
+.tree-wrap {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2, rgba(255, 255, 255, 0.02));
+  padding: 8px;
+  max-height: 520px;
+}
+.tree-empty {
+  padding: 32px 8px;
+  text-align: center;
+}
+.tree-root-box {
+  fill: var(--bg, #0d1117);
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+.tree-root-text {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.tree-param {
+  font-size: 13px;
+  font-weight: 600;
+}
+.tree-value {
+  fill: var(--text);
+  font-size: 12.5px;
+}
+
 /* ---- workflow editor ---- */
 .workflow {
   display: flex;

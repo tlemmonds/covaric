@@ -7,6 +7,8 @@ import Matrix from "./Matrix.jsx";
 import CoverageMatrix from "./CoverageMatrix.jsx";
 import ExportPanel from "./ExportPanel.jsx";
 import WorkflowEditor from "./WorkflowEditor.jsx";
+import TreeView from "./TreeView.jsx";
+import { parseParameters } from "../parseModel.js";
 import EfficiencyBanner from "./EfficiencyBanner.jsx";
 import EfficiencyPanel from "./EfficiencyPanel.jsx";
 
@@ -25,6 +27,7 @@ export default function ModelView({ id }) {
   const [result, setResult] = useState(null);
   const [cover, setCover] = useState(null);
   const [tab, setTab] = useState("model");
+  const [paramView, setParamView] = useState("text");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -118,12 +121,33 @@ export default function ModelView({ id }) {
           />
         </label>
 
-        <h2>Parameters &amp; constraints</h2>
-        <p className="muted small">
-          One parameter per line as <code>Name: v1, v2, …</code>; add{" "}
-          <code>IF […] THEN […];</code> or forbidden combinations.
-        </p>
-        <textarea value={modelText} spellCheck={false} onChange={(e) => edit(setModelText)(e.target.value)} />
+        <div className="section-head">
+          <h2>Parameters &amp; constraints</h2>
+          <div className="seg" role="tablist">
+            <button className={paramView === "text" ? "active" : ""} onClick={() => setParamView("text")}>
+              Text
+            </button>
+            <button className={paramView === "tree" ? "active" : ""} onClick={() => setParamView("tree")}>
+              Tree
+            </button>
+          </div>
+        </div>
+        {paramView === "text" ? (
+          <>
+            <p className="muted small">
+              One parameter per line as <code>Name: v1, v2, …</code>; add{" "}
+              <code>IF […] THEN […];</code> or forbidden combinations.
+            </p>
+            <textarea value={modelText} spellCheck={false} onChange={(e) => edit(setModelText)(e.target.value)} />
+          </>
+        ) : (
+          <>
+            <p className="muted small">
+              Live mind-map of your parameters and values. Edit in the <strong>Text</strong> view.
+            </p>
+            <TreeView name={name} parameters={parseParameters(modelText)} />
+          </>
+        )}
 
         <h2 className="mt">Workflow</h2>
         <WorkflowEditor steps={workflow} onChange={edit(setWorkflow)} />
