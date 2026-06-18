@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { listProjects, createProject, deleteProject } from "../projectsApi.js";
+import { listProjects, createProject, deleteProject, updateProject } from "../projectsApi.js";
 import { navigate } from "../router.js";
+import EntityCard from "./EntityCard.jsx";
 
 export default function ProjectsList() {
   const [projects, setProjects] = useState(null);
@@ -74,26 +75,23 @@ export default function ProjectsList() {
       ) : (
         <ul className="card-list">
           {projects.map((p) => (
-            <li key={p.id} className="card" onClick={() => navigate(`/projects/${p.id}`)}>
-              <div className="card-main">
-                <div className="card-title">{p.name}</div>
-                {p.description && <div className="muted small">{p.description}</div>}
+            <EntityCard
+              key={p.id}
+              title={p.name}
+              description={p.description}
+              subtitle={
                 <div className="muted small">
                   {p.model_count} model{p.model_count === 1 ? "" : "s"} · created{" "}
                   {p.created_at?.slice(0, 10)}
                 </div>
-              </div>
-              <button
-                className="danger"
-                title="Delete project"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  remove(p);
-                }}
-              >
-                Delete
-              </button>
-            </li>
+              }
+              onOpen={() => navigate(`/projects/${p.id}`)}
+              onSave={async (patch) => {
+                await updateProject(p.id, patch);
+                load();
+              }}
+              onDelete={() => remove(p)}
+            />
           ))}
         </ul>
       )}

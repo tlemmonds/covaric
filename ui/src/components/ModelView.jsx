@@ -11,6 +11,7 @@ import WorkflowEditor from "./WorkflowEditor.jsx";
 export default function ModelView({ id }) {
   const [model, setModel] = useState(null);
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [modelText, setModelText] = useState("");
   const [strength, setStrength] = useState(2);
   const [workflow, setWorkflow] = useState([]);
@@ -30,6 +31,7 @@ export default function ModelView({ id }) {
         const m = await getModel(id);
         setModel(m);
         setName(m.name);
+        setDescription(m.description || "");
         setModelText(m.model_text);
         setStrength(m.strength);
         setWorkflow(m.workflow || []);
@@ -53,6 +55,7 @@ export default function ModelView({ id }) {
     try {
       const m = await updateModel(id, {
         name: name.trim() || model.name,
+        description,
         model_text: modelText,
         strength,
         workflow,
@@ -101,6 +104,14 @@ export default function ModelView({ id }) {
         <label className="field">
           <span className="muted small">Model (feature) name</span>
           <input value={name} onChange={(e) => edit(setName)(e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="muted small">Description (optional)</span>
+          <input
+            value={description}
+            placeholder="What this feature covers…"
+            onChange={(e) => edit(setDescription)(e.target.value)}
+          />
         </label>
 
         <h2>Parameters &amp; constraints</h2>

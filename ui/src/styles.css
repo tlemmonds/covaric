@@ -681,6 +681,46 @@ button.danger:hover:not(:disabled) {
   color: #ffb3ad;
 }
 
+.card-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.card.editing {
+  cursor: default;
+}
+.card-edit,
+.project-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.project-edit {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.card-edit-actions {
+  display: flex;
+  gap: 8px;
+}
+.title-with-edit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.title-with-edit h2 {
+  margin: 0;
+}
+.small-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
 /* ---- model view ---- */
 .model-layout {
   display: grid;

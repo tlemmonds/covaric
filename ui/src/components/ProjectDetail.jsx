@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { getProject, listModels, createModel, deleteModel } from "../projectsApi.js";
+import {
+  getProject,
+  listModels,
+  createModel,
+  deleteModel,
+  updateModel,
+  updateProject,
+} from "../projectsApi.js";
 import { navigate } from "../router.js";
 import { EXAMPLE_MODEL } from "../example.js";
+import EntityCard from "./EntityCard.jsx";
 
 export default function ProjectDetail({ id }) {
   const [project, setProject] = useState(null);
@@ -9,6 +17,9 @@ export default function ProjectDetail({ id }) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editingProject, setEditingProject] = useState(false);
+  const [pName, setPName] = useState("");
+  const [pDesc, setPDesc] = useState("");
 
   async function load() {
     setError("");
@@ -55,6 +66,23 @@ export default function ProjectDetail({ id }) {
     }
   }
 
+  function startEditProject() {
+    setPName(project.name);
+    setPDesc(project.description || "");
+    setEditingProject(true);
+  }
+  async function saveProject(e) {
+    e.preventDefault();
+    if (!pName.trim()) return;
+    try {
+      await updateProject(id, { name: pName.trim(), description: pDesc });
+      setEditingProject(false);
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   if (error && !project) return <section className="panel page"><div className="error">{error}</div></section>;
   if (!project) return <section className="panel page"><p className="muted">Loading…</p></section>;
 
@@ -63,19 +91,38 @@ export default function ProjectDetail({ id }) {
       <div className="crumbs">
         <a href="#/">Projects</a> <span className="muted">/</span> <strong>{project.name}</strong>
       </div>
-      <div className="page-head">
-        <h2>{project.name} — models</h2>
-        <form className="inline-form" onSubmit={add}>
-          <input
-            placeholder="New model (feature) name…"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <button className="primary" disabled={busy || !name.trim()}>
-            + New model
-          </button>
+      {editingProject ? (
+        <form className="project-edit" onSubmit={saveProject}>
+          <input value={pName} autoFocus placeholder="Project name" onChange={(e) => setPName(e.target.value)} />
+          <input value={pDesc} placeholder="Description (optional)" onChange={(e) => setPDesc(e.target.value)} />
+          <div className="card-edit-actions">
+            <button className="primary" disabled={!pName.trim()}>Save</button>
+            <button type="button" className="secondary" onClick={() => setEditingProject(false)}>
+              Cancel
+            </button>
+          </div>
         </form>
-      </div>
+      ) : (
+        <div className="page-head">
+          <div className="title-with-edit">
+            <h2>{project.name} — models</h2>
+            <button className="secondary small-btn" onClick={startEditProject} title="Edit project">
+              Edit project
+            </button>
+            {project.description && <div className="muted small">{project.description}</div>}
+          </div>
+          <form className="inline-form" onSubmit={add}>
+            <input
+              placeholder="New model (feature) name…"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <button className="primary" disabled={busy || !name.trim()}>
+              + New model
+            </button>
+          </form>
+        </div>
+      )}
       {error && <div className="error">{error}</div>}
 
       {models === null ? (
@@ -88,24 +135,23 @@ export default function ProjectDetail({ id }) {
       ) : (
         <ul className="card-list">
           {models.map((m) => (
-            <li key={m.id} className="card" onClick={() => navigate(`/models/${m.id}`)}>
-              <div className="card-main">
-                <div className="card-title">{m.name}</div>
+            <EntityCard
+              key={m.id}
+              title={m.name}
+              description={m.description}
+              subtitle={
                 <div className="muted small">
                   strength {m.strength} · {m.workflow?.length || 0} workflow step
                   {(m.workflow?.length || 0) === 1 ? "" : "s"} · updated {m.updated_at?.slice(0, 10)}
                 </div>
-              </div>
-              <button
-                className="danger"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  remove(m);
-                }}
-              >
-                Delete
-              </button>
-            </li>
+              }
+              onOpen={() => navigate(`/models/${m.id}`)}
+              onSave={async (patch) => {
+                await updateModel(m.id, patch);
+                load();
+              }}
+              onDelete={() => remove(m)}
+            />
           ))}
         </ul>
       )}
