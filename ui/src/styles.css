@@ -787,15 +787,10 @@ button.danger:hover:not(:disabled) {
 
 /* ---- model view ---- */
 .model-layout {
-  display: grid;
-  grid-template-columns: minmax(380px, 480px) 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 20px;
-  align-items: start;
-}
-@media (max-width: 920px) {
-  .model-layout {
-    grid-template-columns: 1fr;
-  }
+  align-items: stretch;
 }
 .field {
   display: flex;

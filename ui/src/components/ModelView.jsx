@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { getModel, updateModel } from "../projectsApi.js";
+import { getModel, updateModel, getProject } from "../projectsApi.js";
 import { generate, coverage } from "../api.js";
 import { navigate } from "../router.js";
 import TestTable from "./TestTable.jsx";
@@ -12,6 +12,7 @@ import EfficiencyPanel from "./EfficiencyPanel.jsx";
 
 export default function ModelView({ id }) {
   const [model, setModel] = useState(null);
+  const [project, setProject] = useState(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [modelText, setModelText] = useState("");
@@ -32,6 +33,7 @@ export default function ModelView({ id }) {
       try {
         const m = await getModel(id);
         setModel(m);
+        getProject(m.project_id).then(setProject).catch(() => {});
         setName(m.name);
         setDescription(m.description || "");
         setModelText(m.model_text);
@@ -99,7 +101,7 @@ export default function ModelView({ id }) {
       <section className="panel input-panel">
         <div className="crumbs">
           <a href="#/">Projects</a> <span className="muted">/</span>{" "}
-          <a href={`#/projects/${model.project_id}`}>project</a>{" "}
+          <a href={`#/projects/${model.project_id}`}>{project ? project.name : "…"}</a>{" "}
           <span className="muted">/</span> <strong>{model.name}</strong>
         </div>
 
