@@ -12,3 +12,7 @@ htmlcov/
 *.feature.out
 .idea/
 .vscode/
+
+# Playwright MCP artifacts
+.playwright-mcp/
+*.png

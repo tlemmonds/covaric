@@ -3,6 +3,7 @@ import { generate, coverage } from "./api.js";
 import { EXAMPLE_MODEL } from "./example.js";
 import TestTable from "./components/TestTable.jsx";
 import Matrix from "./components/Matrix.jsx";
+import CoverageMatrix from "./components/CoverageMatrix.jsx";
 import ExportPanel from "./components/ExportPanel.jsx";
 
 export default function App() {
@@ -116,7 +117,12 @@ export default function App() {
 
               <div className="tab-body">
                 {tab === "tests" && <TestTable result={result} />}
-                {tab === "coverage" && <Matrix coverage={cover} />}
+                {tab === "coverage" &&
+                  (cover && cover.coverage_matrix ? (
+                    <CoverageMatrix cm={cover.coverage_matrix} tests={cover.tests} />
+                  ) : (
+                    <Matrix coverage={cover} />
+                  ))}
                 {tab === "export" && <ExportPanel modelText={modelText} strength={strength} />}
               </div>
             </>

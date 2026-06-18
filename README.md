@@ -66,12 +66,23 @@ IF [OS] = "Windows" THEN [Browser] <> "Safari";
 
 ## PROVENANCE
 
-> **Clean-room statement.** Covaric's algorithms and model are derived **only**
+> **Clean-room statement (engine & model).** Covaric's **generation algorithm,
+> parameter/constraint model, and coverage *measurement*** are derived **only**
 > from published computer-science literature and permissively licensed
 > open-source reference tools, all listed below. **No proprietary or commercial
-> combinatorial-testing product's documentation, UI, source, or other
-> materials were consulted or used** in the design or implementation of this
-> project. In particular, nothing here is sourced from Hexawise.
+> combinatorial-testing product's documentation, UI, source, or other material
+> was consulted or used** for the engine, model, constraints, or coverage math.
+> In particular, none of that is sourced from Hexawise.
+>
+> **Disclosure (coverage-matrix UI).** One *presentation-layer* feature — the
+> interactive coverage-matrix view in the web UI ([`ui/`](ui/)) — took
+> **conceptual** inspiration from a single public Hexawise blog post,
+> ["Introducing the Hexawise Coverage Matrix"](https://hexawise.com/posts/introducing-the-hexawise-coverage-matrix),
+> read only to understand the general UX of a test-by-test coverage matrix. No
+> Hexawise code, markup, styling, or assets were used; the implementation, data
+> model, and `/api/coverage` matrix payload are entirely original and computed
+> from Covaric's own clean-room coverage measurement. This disclosure exists so
+> the provenance record stays honest about what informed which layer.
 
 **Initial commit date-stamp: 2026-06-11.**
 

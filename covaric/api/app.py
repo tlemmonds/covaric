@@ -22,7 +22,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import __version__
-from ..coverage import measure, pair_matrix_data, render_pair_matrix
+from ..coverage import (
+    combined_coverage_matrix,
+    measure,
+    pair_matrix_data,
+    render_pair_matrix,
+)
 from ..engine import generate
 from ..export import to_gherkin, to_gherkin_outline, to_pytest
 from ..model import from_dict, from_text
@@ -116,6 +121,7 @@ class CoverageResponse(_Base):
     missing: List[str]
     matrix: Optional[str] = None
     matrix_data: Optional[List[PairGrid]] = None
+    coverage_matrix: Optional[dict] = None  # combined interactive matrix payload
     tests: List[Dict[str, str]]
 
 
@@ -221,9 +227,11 @@ def coverage_endpoint(req: CoverageRequest) -> CoverageResponse:
     report = measure(sut, tests, req.strength)
     matrix = None
     matrix_data = None
+    coverage_matrix = None
     if req.include_matrix and req.strength == 2:
         matrix = render_pair_matrix(sut, tests, color=False)
         matrix_data = pair_matrix_data(sut, tests)
+        coverage_matrix = combined_coverage_matrix(sut, tests)
     return CoverageResponse(
         strength=report.strength,
         total=report.total,
@@ -233,6 +241,7 @@ def coverage_endpoint(req: CoverageRequest) -> CoverageResponse:
         missing=report.missing_human(),
         matrix=matrix,
         matrix_data=matrix_data,
+        coverage_matrix=coverage_matrix,
         tests=tests,
     )
 

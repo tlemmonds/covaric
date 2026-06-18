@@ -1,6 +1,7 @@
 from covaric.constraints import ForbiddenCombination
 from covaric.coverage import (
     all_interactions,
+    combined_coverage_matrix,
     measure,
     pair_matrix_data,
     render_pair_matrix,
@@ -74,3 +75,36 @@ def test_structured_pair_matrix_states():
     assert ab["cells"][i_a1][i_b1] == "excluded"
     assert ab["cells"][i_a2][i_b2] == "covered"
     assert ab["cells"][i_a1][i_b2] == "uncovered"
+
+
+def test_combined_coverage_matrix_structure_and_drilldown():
+    sut = small_sut()  # A,B,C each 2 values
+    sut.add_constraint(ForbiddenCombination({"A": "a1", "B": "b1"}))
+    tests = [
+        {"A": "a2", "B": "b2", "C": "c1"},
+        {"A": "a1", "B": "b2", "C": "c2"},
+    ]
+    cm = combined_coverage_matrix(sut, tests)
+    assert cm["num_tests"] == 2
+    # Rows are values of A,B (params 0..n-2); columns are values of B,C (1..n-1).
+    assert [r["param"] for r in cm["row_axis"]] == ["A", "A", "B", "B"]
+    assert [c["param"] for c in cm["col_axis"]] == ["B", "B", "C", "C"]
+
+    def cell(pa, va, pb, vb):
+        ri = next(i for i, r in enumerate(cm["row_axis"]) if r["param"] == pa and r["value"] == va)
+        ci = next(i for i, c in enumerate(cm["col_axis"]) if c["param"] == pb and c["value"] == vb)
+        return cm["cells"][ri][ci]
+
+    # Lower-triangular / same-parameter intersections are blank.
+    assert cell("B", "b1", "B", "b1") is None  # row B vs col B (ai>=bi)
+    # Excluded pair A=a1,B=b1 -> valid False, no covering tests.
+    c_excl = cell("A", "a1", "B", "b1")
+    assert c_excl["valid"] is False and c_excl["tests"] == []
+    # A=a2,B=b2 covered by test #1 only (1-based drill-down indices).
+    assert cell("A", "a2", "B", "b2")["tests"] == [1]
+    # B=b2,C=c2 covered by test #2.
+    assert cell("B", "b2", "C", "c2")["tests"] == [2]
+
+    # pair_stats: A-B has 3 valid pairs (a1b1 excluded), 2 covered here.
+    ab_stat = next(s for s in cm["pair_stats"] if s["param_a"] == "A" and s["param_b"] == "B")
+    assert ab_stat["total"] == 3

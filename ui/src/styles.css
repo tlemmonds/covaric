@@ -406,3 +406,187 @@ code {
   border-top: 1px solid var(--border);
   text-align: center;
 }
+
+/* ---- interactive coverage matrix ---- */
+.cov-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cov-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ok-text {
+  color: var(--green);
+}
+.warn-text {
+  color: #e3b341;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+.slider-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.play {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 12px;
+  background: var(--accent-d);
+  border-color: var(--accent);
+  color: #fff;
+}
+.slider-label {
+  min-width: 96px;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.matrix-scroll {
+  overflow: auto;
+  max-height: 60vh;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 8px;
+}
+table.cov-table {
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+table.cov-table th {
+  background: var(--panel-2);
+  color: var(--muted);
+  font-weight: 500;
+  padding: 4px 7px;
+  position: sticky;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+table.cov-table thead th {
+  top: 0;
+  z-index: 2;
+}
+table.cov-table .colparam {
+  color: var(--text);
+  text-align: center;
+}
+table.cov-table .colval {
+  top: 26px;
+}
+table.cov-table .corner {
+  left: 0;
+  z-index: 3;
+}
+table.cov-table .rowparam {
+  position: sticky;
+  left: 0;
+  color: var(--text);
+  z-index: 1;
+  text-align: center;
+}
+.rowparam-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+table.cov-table .rowval {
+  position: sticky;
+  left: 28px;
+  text-align: right;
+  z-index: 1;
+}
+td.cell {
+  width: 30px;
+  min-width: 30px;
+  height: 28px;
+  text-align: center;
+  border: 1px solid var(--bg);
+  color: #cfe;
+  font-size: 11px;
+  cursor: default;
+}
+td.cell.blank {
+  background: transparent;
+  border-color: transparent;
+}
+td.cell.covered {
+  cursor: pointer;
+  color: #eafff0;
+}
+td.cell.uncovered {
+  background: var(--red-bg);
+  color: var(--red);
+  cursor: pointer;
+}
+td.cell.excluded {
+  background: #000;
+  color: #555;
+  cursor: pointer;
+}
+td.cell.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.drill {
+  margin-top: 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.drill.empty {
+  background: transparent;
+  border-style: dashed;
+}
+.drill-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.drill .x {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 2px 6px;
+}
+.drill-tests {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  max-height: 180px;
+  overflow: auto;
+}
+.drill-tests li {
+  padding: 2px 0;
+}
+.drill-tests li.dim {
+  opacity: 0.4;
+}
+.drill-tests .tnum {
+  color: var(--accent);
+}
+
+.pairstats {
+  margin-top: 16px;
+}
+.pairstats summary {
+  cursor: pointer;
+  color: var(--muted);
+  margin-bottom: 8px;
+}

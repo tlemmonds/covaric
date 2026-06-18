@@ -129,6 +129,86 @@ def pair_matrix_data(sut: SystemUnderTest, tests: Iterable[Assignment]) -> list:
     return grids
 
 
+def combined_coverage_matrix(sut: SystemUnderTest, tests: Iterable[Assignment]) -> dict:
+    """One combined pairwise coverage matrix with per-cell drill-down data.
+
+    Lays every value of parameters ``P0..P(n-2)`` down the rows and every value
+    of ``P1..P(n-1)`` across the columns, so each filled cell is the intersection
+    of a value from an earlier parameter with a value from a later one (the
+    upper-triangular pairing; lower/diagonal cells are ``None``).
+
+    Each filled cell records whether the pair is constraint-*valid* and the
+    1-based indices of the tests that cover it (in test order). From those index
+    lists the client derives everything else — covered/uncovered state, a
+    coverage-count heatmap, the "which test first covers this pair" drill-down,
+    and the cumulative coverage at any point in a test-by-test slider — without
+    another round trip. ``pair_stats`` gives per-parameter-pair coverage %.
+
+    This is the data behind the interactive coverage-matrix UI (see the UI
+    disclosure in README PROVENANCE); the computation itself is Covaric's own.
+    """
+    test_list = list(tests)
+    params = sut.parameters
+    names = sut.parameter_names
+    n = len(params)
+
+    row_axis = [
+        {"param": names[pi], "param_index": pi, "value": v}
+        for pi in range(0, max(n - 1, 0))
+        for v in params[pi].values
+    ]
+    col_axis = [
+        {"param": names[pi], "param_index": pi, "value": v}
+        for pi in range(1, n)
+        for v in params[pi].values
+    ]
+
+    cells = []
+    for r in row_axis:
+        row_cells = []
+        for c in col_axis:
+            ai, va = r["param_index"], r["value"]
+            bi, vb = c["param_index"], c["value"]
+            if ai >= bi:
+                row_cells.append(None)
+                continue
+            valid = sut.is_consistent({names[ai]: va, names[bi]: vb})
+            covering = (
+                [i + 1 for i, t in enumerate(test_list)
+                 if t.get(names[ai]) == va and t.get(names[bi]) == vb]
+                if valid else []
+            )
+            row_cells.append({"valid": valid, "tests": covering})
+        cells.append(row_cells)
+
+    pair_stats = []
+    for a, b in combinations(range(n), 2):
+        total = covered = 0
+        for va in params[a].values:
+            for vb in params[b].values:
+                if sut.is_consistent({names[a]: va, names[b]: vb}):
+                    total += 1
+                    if any(t.get(names[a]) == va and t.get(names[b]) == vb for t in test_list):
+                        covered += 1
+        pair_stats.append(
+            {
+                "param_a": names[a],
+                "param_b": names[b],
+                "total": total,
+                "covered": covered,
+                "percent": round(100.0 * covered / total, 1) if total else 100.0,
+            }
+        )
+
+    return {
+        "num_tests": len(test_list),
+        "row_axis": row_axis,
+        "col_axis": col_axis,
+        "cells": cells,
+        "pair_stats": pair_stats,
+    }
+
+
 def full_report(
     sut: SystemUnderTest,
     tests: Iterable[Assignment],
